@@ -1,0 +1,11 @@
+emotiefflib==1.1.1
+facenet-pytorch==2.5.3
+flask==3.1.2
+gunicorn>=23.0.0
+opencv-python>=4.7.0
+Pillow>=10.0.0
+numpy>=1.26.0
+torch
+torchvision
+flask-cors
+# Note: Install `torch`/`torchvision` specifically for your CUDA or CPU setup. See https://pytorch.org for the recommended install command.

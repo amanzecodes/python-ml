@@ -1,384 +1,188 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Emotion Checker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@100..800&display=swap" rel="stylesheet">
-    <style>
-        /* Base reset */
-        * {
-            box-sizing: border-box;
-            font-family: 'Sora', sans-serif;
-        }
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Face Emotion — Demo</title>
+        <meta name="description" content="Detect faces and predict emotions" />
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+        <style>
+            :root{
+                --bg:#0f1724;
+                --card:#0f1724cc;
+                --accent:#2563eb;
+                --muted:#94a3b8;
+                --glass: rgba(255,255,255,0.04);
+            }
+            html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+            body{background:linear-gradient(180deg,#071025 0%, #0b2540 100%);color:#e6eef8;display:flex;align-items:center;justify-content:center;padding:32px}
+            .container{width:100%;max-width:1100px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02));border-radius:14px;padding:20px;box-shadow:0 10px 30px rgba(2,6,23,0.6);display:grid;grid-template-columns:420px 1fr;gap:20px}
+            .left{display:flex;flex-direction:column;gap:16px}
+            h1{margin:0;font-size:20px;font-weight:700}
+            p.lead{margin:0;color:var(--muted)}
+            .cameraCard{background:var(--glass);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+            #videoWrap{width:100%;height:320px;background:#000;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+            video{width:100%;height:100%;object-fit:cover}
+            .controls{display:flex;gap:8px;width:100%;justify-content:space-between}
+            .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit;padding:8px 12px;border-radius:8px;cursor:pointer}
+            .btn.primary{background:var(--accent);border:none;color:white;box-shadow:0 6px 18px rgba(37,99,235,0.18)}
+            .upload{display:flex;gap:8px;align-items:center}
+            input[type=file]{display:none}
+            .resultsPanel{padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);min-height:420px;display:flex;flex-direction:column}
+            .actions{display:flex;gap:8px;align-items:center}
+            .status{color:var(--muted);font-size:13px}
+            .resultList{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+            .resultCard{background:rgba(255,255,255,0.03);padding:8px;border-radius:8px;display:flex;gap:8px;align-items:center}
+            .resultCard img{width:64px;height:64px;border-radius:6px;object-fit:cover}
+            .emotion{font-weight:700}
+            .muted{color:var(--muted);font-size:13px}
+            .footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding-top:8px}
+            @media (max-width:920px){.container{grid-template-columns:1fr;max-width:720px}.left{order:2}.resultsPanel{order:1}}
+        </style>
+    </head>
+    <body>
+        <div class="container" role="main">
+            <div class="left">
+                <h1>Face Emotion Analyzer</h1>
+                <p class="lead">Use your camera or upload an image. The server will detect faces and return predicted emotions along with a cropped face image.</p>
 
-        body {
-            background-color: #ffff; 
-            /* if you have a background.svg, place it in server/static and it will be served at /static/background.svg */
-            background-image: url("/static/background.svg");
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #0f1724;
-            padding-bottom: 72px; /* leave room for bottom marquee */
-        }
+                <div class="cameraCard" aria-live="polite">
+                    <div id="videoWrap">
+                        <video id="faceVideo" autoplay playsinline muted></video>
+                        <div id="placeholder" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);">No camera active</div>
+                    </div>
 
-        /* Right-side hero card (blue rounded box) */
-        .hero-right {
-            margin-left: auto; /* push it to the right of the hero */
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        /* ensure the hero can wrap on narrow screens so the right card can be hidden/stacked */
-        .hero-section-box { flex-wrap: wrap; }
-
-        .badge-card {
-            width: 360px;
-            height: 360px;
-            background: linear-gradient(180deg,#0867ff 0%,#0052c7 100%);
-            border-radius: 36px; /* similar large radius seen in the example */
-            box-shadow: 0 20px 40px rgba(3,40,78,0.12);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            overflow: hidden;
-        }
-
-        /* Small decorative element inside the badge (optional) */
-        .badge-card .badge-inner {
-            width: 84%;
-            height: 84%;
-            border-radius: 18px;
-            background: rgba(255,255,255,0.04);
-        }
-
-        /* Camera/video inside the badge */
-        .badge-card { cursor: pointer; }
-        .badge-card video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            border-radius: 28px;
-        }
-
-        .camera-msg {
-            position: absolute;
-            color: rgba(255,255,255,0.9);
-            font-weight: 600;
-            font-size: 14px;
-            text-align: center;
-            pointer-events: none;
-        }
-
-        .badge-wrapper { position: relative; display: inline-flex; }
-
-        .badge-card.recording { box-shadow: 0 28px 56px rgba(3,40,78,0.22); }
-
-        /* Page container to centralise content and leave whitespace on the right */
-        .page {
-            width: 1200px;
-            max-width: calc(100% - 48px);
-            padding: 48px 0;
-        }
-
-        /* Hero box styled to match screenshot */
-        .hero-section-box {
-            background-color: #ecfbec; /* same pale green so it blends with page */
-            border-radius: 12px;
-            padding: 48px 60px;
-            margin-top: 20px;
-            width: 100%;
-            height: 650px; /* increased height per your change */
-            display: flex;
-            align-items: center; /* vertically center the hero content */
-            justify-content: flex-start; /* keep content starting from the left */
-            box-shadow: 0 6px 18px rgba(0,0,0,0.06);
-            transition: box-shadow 220ms ease, transform 220ms ease;
-        }
-
-        /* Hover effect for the hero box */
-        .hero-section-box:hover {
-            box-shadow: 0 20px 40px rgba(3, 40, 78, 0.16);
-            transform: translateY(-6px);
-        }
-
-        /* Left column content inside the hero */
-        .hero-left {
-            max-width: 640px;
-            text-align: left;
-        }
-
-        .hero-title {
-            font-size: 48px;
-            line-height: 1.05;
-            margin: 0 0 28px 0;
-            color: #07263d;
-            font-weight: 700;
-        }
-
-        .form-row {
-            display: flex;
-            gap: 20px;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-
-
-        .btn-primary {
-            background: linear-gradient(180deg,#0b69ff 0%,#0067e6 100%);
-            color: white;
-            padding: 12px 28px;
-            border-radius: 10px;
-            border: none;
-            cursor: pointer;
-            font-weight: 600;
-            box-shadow: 0 8px 18px rgba(3,40,78,0.2);
-            transition: transform 160ms ease, box-shadow 160ms ease;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 18px 36px rgba(3,40,78,0.22);
-        }
-
-        /* Results UI */
-        .results {
-            margin-top: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            width: 100%;
-            max-width: 640px;
-        }
-
-        .result-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: rgba(7,38,61,0.04);
-            padding: 10px 12px;
-            border-radius: 8px;
-        }
-
-        .result-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
-        .result-item .emotion { font-weight: 700; color: #07263d; }
-
-        /* Bottom marquee */
-        #footerMarquee {
-            position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            color: #374151;
-            padding: 10px 0;
-            z-index: 60;
-            overflow: hidden;
-        }
-
-        #footerMarquee .marquee {
-            display: inline-block;
-            white-space: nowrap;
-            will-change: transform;
-            animation: marquee 18s linear infinite;
-            padding-left: 100%;
-        }
-
-        @keyframes marquee {
-            from { transform: translateX(0%); }
-            to { transform: translateX(-100%); }
-        }
-
-        /* Make sure it looks good on small screens */
-        @media (max-width: 760px) {
-            /* Stack the hero into a single column on small screens */
-            .hero-section-box { padding: 28px; height: auto; flex-direction: column; align-items: center; }
-
-            /* Make left column full width and center its content for mobile */
-            .hero-left { max-width: 100%; text-align: center; }
-            .hero-title { font-size: 28px; }
-
-            /* Stack form controls and make the button full width but with sensible max */
-            .form-row { flex-direction: column; align-items: center; width: 100%; }
-            .btn-primary { width: 100%; max-width: 360px; }
-
-            /* Make the badge visible and stack below the text */
-            .hero-right { display: flex !important; margin-left: 0; margin-top: 20px; }
-            .badge-card { width: 300px; height: 300px; border-radius: 28px; }
-            .badge-card .badge-inner { width: 86%; height: 86%; border-radius: 14px; }
-        }
-    </style>
-</head>
-<body>
-    <div class="page">
-        <div class="hero-section-box">
-            <div class="hero-left">
-                <h1 class="hero-title">Check your emotion</h1>
-
-                <div class="form-row">
-                    <button class="btn-primary">Check now</button>
-                </div>
-                <div id="analysisResults" class="results" aria-live="polite"></div>
-            </div>
-
-            <div class="hero-right">
-                <div class="badge-wrapper" aria-hidden="true">
-                    <div class="badge-card" id="badgeCard">
-                        <div class="badge-inner">
-                            <!-- video will be inserted here when permission granted -->
-                            <video id="faceVideo" autoplay playsinline muted></video>
+                    <div class="controls">
+                        <div style="display:flex;gap:8px;align-items:center">
+                            <button id="toggleCamera" class="btn">Start camera</button>
+                            <button id="captureBtn" class="btn primary">Capture & Analyze</button>
                         </div>
-                        <div id="cameraMsg" class="camera-msg">Tap to allow camera</div>
+                        <div class="upload">
+                            <label class="btn" for="fileInput">Upload image</label>
+                            <input id="fileInput" type="file" accept="image/*">
+                        </div>
+                    </div>
+
+                    <div style="width:100%;display:flex;justify-content:space-between;margin-top:8px">
+                        <div id="status" class="status">Ready</div>
+                        <div class="muted">Powered by EmotiEffLib + MTCNN</div>
                     </div>
                 </div>
+
+                <div class="footer">Abraham Adelodun • Computer Science • 23CG034020</div>
+            </div>
+
+            <div class="resultsPanel">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                    <h2 style="margin:0;font-size:16px">Analysis Results</h2>
+                    <div>
+                        <button id="clearBtn" class="btn">Clear</button>
+                    </div>
+                </div>
+
+                <div id="analysisResults" class="resultList" aria-live="polite"> <!-- cards injected here --> </div>
+                <div id="empty" class="muted" style="margin-top:8px">No results yet. Capture a photo or upload an image to begin.</div>
             </div>
         </div>
-    </div>
-    <script>
-        (function () {
-            const badgeCard = document.getElementById('badgeCard');
-            const faceVideo = document.getElementById('faceVideo');
-            const cameraMsg = document.getElementById('cameraMsg');
-            const checkBtn = document.querySelector('.btn-primary');
-            let stream = null;
 
-            async function startCamera() {
-                try {
-                    cameraMsg.textContent = 'Requesting camera...';
-                    // prefer front-facing camera
-                    const constraints = { video: { facingMode: 'user' }, audio: false };
-                    stream = await navigator.mediaDevices.getUserMedia(constraints);
-                    faceVideo.srcObject = stream;
-                    await faceVideo.play();
-                    badgeCard.classList.add('recording');
-                    cameraMsg.style.display = 'none';
-                } catch (err) {
-                    console.error('Camera error', err);
-                    cameraMsg.style.display = 'block';
-                    if (err && err.name === 'NotAllowedError') {
-                        cameraMsg.textContent = 'Camera permission denied';
-                    } else if (err && err.name === 'NotFoundError') {
-                        cameraMsg.textContent = 'No camera found';
-                    } else {
-                        cameraMsg.textContent = 'Unable to access camera';
+        <script>
+            (function(){
+                const faceVideo = document.getElementById('faceVideo');
+                const placeholder = document.getElementById('placeholder');
+                const toggleCamera = document.getElementById('toggleCamera');
+                const captureBtn = document.getElementById('captureBtn');
+                const fileInput = document.getElementById('fileInput');
+                const status = document.getElementById('status');
+                const resultsEl = document.getElementById('analysisResults');
+                const empty = document.getElementById('empty');
+                const clearBtn = document.getElementById('clearBtn');
+
+                let stream = null;
+
+                function setStatus(text){ status.textContent = text }
+
+                async function startCamera(){
+                    try{
+                        setStatus('Requesting camera...')
+                        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+                        faceVideo.srcObject = stream
+                        await faceVideo.play()
+                        placeholder.style.display = 'none'
+                        toggleCamera.textContent = 'Stop camera'
+                        setStatus('Camera active')
+                    }catch(e){
+                        console.error('camera',e); setStatus('Camera unavailable')
+                        placeholder.style.display = 'flex'
+                        throw e
                     }
-                    throw err;
                 }
-            }
 
-            function stopCamera() {
-                if (stream) {
-                    stream.getTracks().forEach(t => t.stop());
-                    stream = null;
+                function stopCamera(){
+                    if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null }
+                    faceVideo.srcObject = null
+                    placeholder.style.display = 'flex'
+                    toggleCamera.textContent = 'Start camera'
+                    setStatus('Camera stopped')
                 }
-                faceVideo.srcObject = null;
-                badgeCard.classList.remove('recording');
-                cameraMsg.style.display = 'block';
-                cameraMsg.textContent = 'Tap to allow camera';
-            }
 
-            // toggle on badge click
-            badgeCard.addEventListener('click', () => {
-                if (!stream) startCamera();
-                else stopCamera();
-            });
+                toggleCamera.addEventListener('click', ()=>{ if(stream) stopCamera(); else startCamera(); })
 
-            // capture snapshot and send to analysis endpoint
-            async function captureAndSend() {
-                try {
-                    if (!stream) {
-                        await startCamera();
-                        // small pause to let video start
-                        await new Promise(r => setTimeout(r, 250));
-                    }
+                clearBtn.addEventListener('click', ()=>{ resultsEl.innerHTML=''; empty.style.display='block'; setStatus('Cleared') })
 
-                    // wait until video has dimensions
-                    if (faceVideo.readyState < 2) {
-                        await new Promise(resolve => {
-                            faceVideo.onloadedmetadata = () => resolve();
-                        });
-                    }
+                fileInput.addEventListener('change', async (e)=>{
+                    const f = e.target.files && e.target.files[0];
+                    if(!f) return;
+                    await sendFile(f)
+                })
 
-                    const w = faceVideo.videoWidth || 640;
-                    const h = faceVideo.videoHeight || 480;
-                    const canvas = document.createElement('canvas');
-                    canvas.width = w;
-                    canvas.height = h;
-                    const ctx = canvas.getContext('2d');
-                    // draw the current video frame
-                    ctx.drawImage(faceVideo, 0, 0, w, h);
+                captureBtn.addEventListener('click', async ()=>{
+                    try{
+                        if(!stream){ await startCamera(); await new Promise(r=>setTimeout(r,250)) }
+                        if(faceVideo.readyState < 2) await new Promise(r=>{ faceVideo.onloadedmetadata = r })
+                        const w = faceVideo.videoWidth || 640, h = faceVideo.videoHeight || 480
+                        const canvas = document.createElement('canvas'); canvas.width=w; canvas.height=h
+                        const ctx = canvas.getContext('2d'); ctx.drawImage(faceVideo,0,0,w,h)
+                        const blob = await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.85))
+                        if(!blob) throw new Error('Capture failed')
+                        await sendFile(blob, `capture_${Date.now()}.jpg`)
+                    }catch(err){ console.error(err); setStatus(err.message || 'Capture error') }
+                })
 
-                    // convert to blob (jpeg for smaller size)
-                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-                    if (!blob) throw new Error('Failed to capture image');
-
-                    const form = new FormData();
-                    form.append('image', blob, `capture_${Date.now()}.jpg`);
-
-                    // UI: show analyzing status
-                    const resultsContainer = document.getElementById('analysisResults');
-                    resultsContainer.innerHTML = '<div class="result-item">Analyzing...</div>';
-
-                    // Use a relative path so the same origin serves the request when the page is rendered by Flask
-                    const resp = await fetch('/analyze', {
-                        method: 'POST',
-                        body: form
-                    });
-
-                    if (!resp.ok) {
-                        const errBody = await resp.json().catch(() => ({}));
-                        throw new Error(errBody.error || `Server responded ${resp.status}`);
-                    }
-
-                    const data = await resp.json();
-                    // expected { results: [ { emotion: '...', face_image: 'base64...' }, ... ] }
-                    resultsContainer.innerHTML = '';
-                    if (!data || !Array.isArray(data.results) || data.results.length === 0) {
-                        resultsContainer.innerHTML = '<div class="result-item">No faces detected</div>';
-                        return;
-                    }
-
-                    data.results.forEach((r, i) => {
-                        const item = document.createElement('div');
-                        item.className = 'result-item';
-
-                        const img = document.createElement('img');
-                        // face_image is base64-encoded JPEG
-                        img.src = r.face_image ? `data:image/jpeg;base64,${r.face_image}` : '';
-
-                        const txt = document.createElement('div');
-                        txt.innerHTML = `<div class="emotion">${r.emotion || 'unknown'}</div>`;
-
-                        item.appendChild(img);
-                        item.appendChild(txt);
-                        resultsContainer.appendChild(item);
-                    });
-                } catch (err) {
-                    console.error('Send failed', err);
-                    const resultsContainer = document.getElementById('analysisResults');
-                    resultsContainer.innerHTML = `<div class="result-item">Error: ${err.message}</div>`;
+                async function sendFile(file, name){
+                    try{
+                        empty.style.display='none'
+                        setStatus('Analyzing...')
+                        const form = new FormData()
+                        const f = file instanceof Blob && !name ? new File([file], `capture_${Date.now()}.jpg`, {type:file.type}) : (file instanceof Blob && name ? new File([file], name, {type:file.type}) : file)
+                        form.append('image', f)
+                        const resp = await fetch('/analyze', { method:'POST', body:form })
+                        if(!resp.ok){ const err = await resp.json().catch(()=>({error:resp.statusText})); throw new Error(err.error || resp.statusText) }
+                        const data = await resp.json()
+                        renderResults(data.results || [])
+                        setStatus('Done')
+                    }catch(e){ console.error(e); setStatus('Error: '+(e.message||'request failed')) }
                 }
-            }
 
-            checkBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                captureAndSend();
-            });
+                function renderResults(list){
+                    resultsEl.innerHTML=''
+                    if(!Array.isArray(list) || list.length===0){ empty.style.display='block'; return }
+                    empty.style.display='none'
+                    list.forEach(item=>{
+                        const card = document.createElement('div'); card.className='resultCard'
+                        const img = document.createElement('img'); img.src = item.face_image ? `data:image/jpeg;base64,${item.face_image}` : ''
+                        const meta = document.createElement('div')
+                        const emo = document.createElement('div'); emo.className='emotion'; emo.textContent = item.emotion || 'unknown'
+                        const sub = document.createElement('div'); sub.className='muted'; sub.textContent = 'Confidence: n/a'
+                        meta.appendChild(emo); meta.appendChild(sub)
+                        card.appendChild(img); card.appendChild(meta)
+                        resultsEl.appendChild(card)
+                    })
+                }
 
-            // stop camera on unload
-            window.addEventListener('pagehide', stopCamera);
-            window.addEventListener('beforeunload', stopCamera);
-        })();
-    </script>
-    <footer id="footerMarquee" role="contentinfo" aria-hidden="false">
-        <div class="marquee">Abraham Adelodun • Computer Science • 23CG034020</div>
-    </footer>
-</body>
+                // cleanup on unload
+                window.addEventListener('pagehide', stopCamera)
+                window.addEventListener('beforeunload', stopCamera)
+            })()
+        </script>
+    </body>
 </html>
